@@ -234,10 +234,8 @@ class TestAddScenegraphicsLinks(TestCase):
         """,
         )
 
-        with captured_stdout() as stdout:
+        with captured_stdout():
             call_command("add_scenegraphics_links")
-
-        print(stdout.getvalue())
 
         pondlife_link = Production.objects.get(title="Pondlife").links.get(link_class="ScenegraphicsProduction")
         self.assertEqual(pondlife_link.parameter, "c64/pondlife")
