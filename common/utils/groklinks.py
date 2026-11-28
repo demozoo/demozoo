@@ -3,6 +3,7 @@ import json
 import re
 import urllib
 
+import requests
 from bs4 import BeautifulSoup
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
@@ -2094,6 +2095,22 @@ class ScenegraphicsProduction(UrlPattern):
     tests = [
         path_regex_match(r"/((?:amiga|c64|music)/[\w-]+)"),
     ]
+    supports_embed_data = True
+
+    def get_embed_data(self):
+        platform, slug = self.param.split("/")
+        if platform != "c64":
+            return None
+
+        response = requests.get(f"https://scene.graphics/catalogue-data/p/{slug}.json").json()
+        id = response["id"]
+        return {
+            "video_width": 784,
+            "video_height": 544,
+            "thumbnail_url": f"https://scene.graphics/img/{id}/cover.png",
+            "thumbnail_width": 392,
+            "thumbnail_height": 272,
+        }
 
 
 class ScenegraphicsGroup(UrlPattern):
@@ -2256,7 +2273,7 @@ PRODUCTION_LINK_TYPES = [
     BaseUrl,
 ]
 
-EMBEDDABLE_PRODUCTION_LINK_TYPES = [pl for pl in PRODUCTION_LINK_TYPES if hasattr(pl, "oembed_base_url")]
+EMBEDDABLE_PRODUCTION_LINK_TYPES = [pl for pl in PRODUCTION_LINK_TYPES if pl.supports_embed_data]
 
 PRODUCTION_DOWNLOAD_LINK_TYPES = [
     "AmpModule",
