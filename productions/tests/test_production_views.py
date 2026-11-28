@@ -144,6 +144,22 @@ class TestShowProduction(TestCase):
         response = self.client.get("/productions/%d/" % pondlife.id)
         self.assertEqual(response.status_code, 200)
 
+    def test_get_with_scenegraphics(self):
+        pondlife = Production.objects.get(title="Pondlife")
+
+        # hack to stop ProductionLink.save from clearing embed details on link change
+        pondlife.links.create(link_class="BaseUrl", parameter="http://example.com/pondlife.zip", is_download_link=False)
+        pondlife.links.update(
+            link_class="ScenegraphicsProduction",
+            parameter="c64/pondlife",
+            thumbnail_url="http://example.com/yt.png",
+            thumbnail_width=640,
+            thumbnail_height=480,
+        )
+
+        response = self.client.get("/productions/%d/" % pondlife.id)
+        self.assertEqual(response.status_code, 200)
+
     def test_get_with_video_and_screenshot(self):
         pondlife = Production.objects.get(title="Pondlife")
         pondlife.screenshots.create(

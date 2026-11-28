@@ -200,8 +200,9 @@ class TestRefetchResultsFiles(TestCase):
 class TestAddScenegraphicsLinks(TestCase):
     fixtures = ["tests/gasman.json"]
 
+    @patch("productions.tasks.fetch_production_link_embed_data")  # to prevent real queue from receiving tasks
     @responses.activate
-    def test_add_production_link(self):
+    def test_add_production_link(self, fetch_production_link_embed_data):
         madrielle = Production.objects.get(title="Madrielle")
         madrielle.links.create(is_download_link=False, link_class="ScenegraphicsProduction", parameter="c64/madrielle")
         gasman = Releaser.objects.get(name="Gasman")

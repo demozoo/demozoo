@@ -1,5 +1,6 @@
 from urllib.parse import urlparse
 
+import responses
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase
 
@@ -389,3 +390,40 @@ class TestEmbeds(TestCase):
             '<iframe width="640" height="480" src="https://player.vimeo.com/video/3156959?autoplay=1" '
             'frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
         )
+
+    @responses.activate
+    def test_scenegraphics(self):
+        pondlife = Production.objects.get(title="Pondlife")
+        link = ProductionLink(production=pondlife, is_download_link=False)
+
+        link.url = "https://scene.graphics/c64/pondlife"
+
+        responses.add(
+            responses.GET,
+            "https://scene.graphics/catalogue-data/p/pondlife.json",
+            body="""
+                {
+                    "app":true,
+                    "cover":"cover.png",
+                    "cover_large":"cover-large.png",
+                    "cover_large_size":[1152,816],
+                    "cover_large_v":1793867158,
+                    "demozoo":338916,
+                    "id":"pondlife-hooy-program",
+                    "platform":"C64",
+                    "slug":"pondlife",
+                    "title":"Pondlife",
+                    "year":null
+                }
+            """,
+        )
+        embed_data = link.link.get_embed_data()
+        self.assertEqual(embed_data["thumbnail_url"], "https://scene.graphics/img/pondlife-hooy-program/cover.png")
+
+    def test_scenegraphics_nonc64(self):
+        pondlife = Production.objects.get(title="Pondlife")
+        link = ProductionLink(production=pondlife, is_download_link=False)
+
+        link.url = "https://scene.graphics/amiga/pondlife"
+        embed_data = link.link.get_embed_data()
+        self.assertIsNone(embed_data)
