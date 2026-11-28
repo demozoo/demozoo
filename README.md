@@ -137,4 +137,29 @@ The procedure above gives you a basic working Demozoo installation, but several 
 
 Instructions for these will be forthcoming, at least when someone asks for them :-)
 
+## Background tasks
+
+Background tasks are handled by [Celery](https://docs.celeryq.dev/) using [Redis](https://redis.io/) as the backend. You will need to set up Redis to run on localhost port 6379, and Demozoo will use database number 0 - any other setup will require overriding `REDIS_URL` in demozoo/settings/base.py.
+
+To start a worker running:
+
+```shell
+# with the demozoo virtualenv active
+celery -A demozoo worker --loglevel=INFO --time-limit=300 --concurrency=2 -Q fasttrack,celery
+```
+
+`fasttrack` is a separate queue for tasks that should be prioritised, such as processing uploaded screenshots (where the task is triggered by user action, and we want users to receive quick feedback on task completion).
+
+To purge queued tasks:
+
+```shell
+celery -A demozoo purge -Q fasttrack,celery
+```
+
+To run the `celerybeat` task scheduler:
+
+```shell
+celery -A demozoo beat --schedule=/path/to/demozoo-celerybeat-schedule --loglevel=INFO
+```
+
 Gasman <matt@west.co.tt> - https://twitter.com/gasmanic
