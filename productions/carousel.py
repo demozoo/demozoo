@@ -24,21 +24,27 @@ class Carousel(object):
         if audio_slides:
             # put audio player first, because it will work more reliably than emulators...
             # but prefer video if there is one.
-            # => video, audio, emu, screenshot
+            # => video, audio, emu, scenegraphics, screenshot
             if self.videos:
                 # prepend a video slide
                 self.slides.append(self.get_video_slide())
-            self.slides += audio_slides + emu_slides + screenshot_slides
+            self.slides += audio_slides + emu_slides
+            if self.scenegraphics_embeds:
+                self.slides.append(self.get_scenegraphics_slide())
+            self.slides += screenshot_slides
         else:
             # encourage people to watch things in emulators rather than youtube...
+            # (but scene.graphics embeds are in beta, so put them after videos)
             # => emu, video, screenshot
             self.slides = emu_slides.copy()
             if not emu_slides and self.videos:
                 # add a video slide
                 self.slides.append(self.get_video_slide())
+            if self.scenegraphics_embeds:
+                self.slides.append(self.get_scenegraphics_slide())
             self.slides += screenshot_slides
 
-            if not emu_slides and not self.videos and self.can_make_mosaic():
+            if not emu_slides and not self.videos and not self.scenegraphics_embeds and self.can_make_mosaic():
                 # prepend a mosaic slide
                 self.slides.insert(0, self.get_mosaic_slide())
 
@@ -74,6 +80,10 @@ class Carousel(object):
         """Return a queryset of external links that are embeddable as videos"""
         return self.production.links.filter(link_class__in=["YoutubeVideo", "VimeoVideo"]).exclude(thumbnail_url="")
 
+    @cached_property
+    def scenegraphics_embeds(self):
+        return self.production.links.filter(link_class="ScenegraphicsProduction").exclude(thumbnail_url="")
+
     def can_make_mosaic(self):
         """Do we have enough screenshots to form a mosaic?"""
         return len(self.processed_screenshots) >= 4
@@ -108,6 +118,14 @@ class Carousel(object):
                 thumbnail_url = screenshot.standard_url
                 thumbnail_width = screenshot.standard_width
                 thumbnail_height = screenshot.standard_height
+            # elif self.scenegraphics_embeds:
+            #     # Use the screenshot from scene.graphics
+            #     # - currently disabled because their CORS policy won't allow us to use their
+            #     #   thumbnails directly :-(
+            #     embed = self.scenegraphics_embeds[0]
+            #     thumbnail_url = embed.thumbnail_url
+            #     thumbnail_width = embed.thumbnail_width
+            #     thumbnail_height = embed.thumbnail_height
             elif self.videos:
                 # we don't have any screenshots, so use the probably crappy one extracted from
                 # the video provider
@@ -147,6 +165,28 @@ class Carousel(object):
 
         return {
             "type": "video",
+            "id": "video-%d" % video.id,
+            "is_processing": False,
+            "data": video_data,
+        }
+
+    def get_scenegraphics_slide(self):
+        """Return the data for a scene.graphics slide"""
+        video = self.scenegraphics_embeds[0]
+        video_data = {
+            "url": str(video.link),
+            "video_width": video.video_width,
+            "video_height": video.video_height,
+            "embed_code": video.link.get_embed_html(video.video_width, video.video_height, autoplay=True),
+            "embed_code_without_autoplay": (
+                video.link.get_embed_html(video.video_width, video.video_height, autoplay=False)
+            ),
+        }
+
+        video_data.update(self.get_slide_background_data())
+
+        return {
+            "type": "video",  # it's not really a video, but it's functionally the same for the purpose of the carousel
             "id": "video-%d" % video.id,
             "is_processing": False,
             "data": video_data,
