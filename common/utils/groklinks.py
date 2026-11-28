@@ -2105,12 +2105,22 @@ class ScenegraphicsProduction(UrlPattern):
         response = requests.get(f"https://scene.graphics/catalogue-data/p/{slug}.json").json()
         id = response["id"]
         return {
-            "video_width": 784,
+            "video_width": 768,
             "video_height": 544,
             "thumbnail_url": f"https://scene.graphics/img/{id}/cover.png",
             "thumbnail_width": 392,
             "thumbnail_height": 272,
         }
+
+    def get_embed_html(self, width, height, autoplay=True):
+        embed_url = f"https://embed.scene.graphics/{self.param}"
+
+        return format_html(
+            """<iframe width="{}" height="{}" src="{}" frameborder="0" allowfullscreen></iframe>""",
+            width,
+            height,
+            embed_url,
+        )
 
 
 class ScenegraphicsGroup(UrlPattern):
