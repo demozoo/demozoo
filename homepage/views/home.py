@@ -27,7 +27,7 @@ def home(request):
 
     latest_releases = (
         Production.objects.filter(has_screenshot=True, release_date_date__isnull=False)
-        .exclude(tags__slug__in=["xxx", "nsfw"])
+        .exclude(tags__slug__in=["xxx", "nsfw", "ai-generated-audio", "ai-generated-code", "ai-generated-graphics"])
         .only(
             "id",
             "title",
@@ -46,6 +46,7 @@ def home(request):
     one_year_ago = datetime.datetime.now() - datetime.timedelta(365)
     latest_additions = (
         Production.objects.exclude(release_date_date__gte=one_year_ago)
+        .exclude(tags__slug__in=["ai-generated-audio", "ai-generated-code", "ai-generated-graphics"])
         .prefetch_related("author_nicks", "author_affiliation_nicks", "platforms", "types")
         .order_by("-created_at")[:5]
     )
