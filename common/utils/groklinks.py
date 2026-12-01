@@ -40,8 +40,10 @@ class Site:
         # which URL schemes are allowed for this site?
         # Use the explicitly passed list if there is one
         # (or leave it as None if a 'url' param wasn't passed either)
-        if allowed_schemes is not None or url is None:
+        if allowed_schemes is not None:
             self.allowed_schemes = allowed_schemes
+        elif url is None:
+            self.allowed_schemes = ["http", "https", "ftp"]
         elif parsed_url.scheme in ("http", "https"):
             # if URL is specified as http OR https, recognise both
             self.allowed_schemes = ["http", "https"]
@@ -1303,10 +1305,39 @@ class TelnetLink(AbstractBaseUrl):
         classname="telnet",
         title_format="Telnet link for %s",
         icon_path="images/icons/external_sites/telnet.png",
+        allowed_schemes=["telnet"],
     )
     canonical_format = "telnet://%s"
     tests = [
         regex_match(r"telnet://(.*)"),
+    ]
+
+
+class SSHLink(AbstractBaseUrl):
+    site = Site(
+        "SSH",
+        classname="ssh",
+        title_format="SSH link for %s",
+        icon_path="images/icons/external_sites/telnet.png",
+        allowed_schemes=["ssh"],
+    )
+    canonical_format = "ssh://%s"
+    tests = [
+        regex_match(r"ssh://(.*)"),
+    ]
+
+
+class EmailLink(AbstractBaseUrl):
+    site = Site(
+        "Email",
+        classname="email",
+        title_format="Email link for %s",
+        icon_path="images/icons/external_sites/email.png",
+        allowed_schemes=["mailto"],
+    )
+    canonical_format = "mailto:%s"
+    tests = [
+        regex_match(r"mailto:(.*)"),
     ]
 
 
@@ -2211,10 +2242,12 @@ RELEASER_LINK_TYPES = [
     DemopartyNetUser,
     WaybackMachinePage,
     TelnetLink,
+    SSHLink,
     CablesUser,
     DeepSIDProfile,
     ScenegraphicsGroup,
     ScenegraphicsScener,
+    EmailLink,
     BaseUrl,
 ]
 
@@ -2346,7 +2379,6 @@ PRODUCTION_EXTERNAL_LINK_TYPES = [
     "DOPEdition",
     "EventsRetrosceneRelease",
     "SpectrumComputingRelease",
-    "TelnetLink",
     "CablesProd",
     "DeepSIDTrack",
     "ScenegraphicsProduction",
@@ -2412,6 +2444,7 @@ BBS_LINK_TYPES = [
     PouetBBS,
     CsdbBBS,
     TelnetLink,
+    SSHLink,
     KestraBitworldAuthor,
     BBSmatesBBS,
     Defacto2Group,
@@ -2455,7 +2488,10 @@ def grok_link_by_types(urlstring, link_types):
     Try to turn urlstring into a link object by matching it against each of the link types in
     the link_type list. If none of them match, return None.
     """
-    url = urllib.parse.urlparse(urlstring)
+    try:
+        url = urllib.parse.urlparse(urlstring)
+    except ValueError:
+        return None
     for link_type in link_types:
         link = link_type.match(urlstring, url)
         if link:

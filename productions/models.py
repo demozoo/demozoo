@@ -688,7 +688,7 @@ class ProductionLink(ExternalLink):
             self._original_parameter = self.parameter
         else:
             self._original_link_class = None
-            self._original_link_class = None
+            self._original_parameter = None
 
     def save(self, *args, **kwargs):
         # certain link types are marked as always download links, or always external links,

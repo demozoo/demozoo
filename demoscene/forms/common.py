@@ -20,6 +20,10 @@ class ExternalLinkForm(forms.ModelForm):
         except UnicodeEncodeError:
             raise ValidationError("URL must be pure ASCII - try copying it from your browser location bar")
 
+        link = self.instance.grok(data)
+        if link is None:
+            raise ValidationError("URL is not a recognised format")
+
         return data
 
     def save(self, commit=True):
