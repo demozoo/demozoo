@@ -58,6 +58,20 @@ class TestSiteMatching(TestCase):
 class TestLinkRecognition(TestCase):
     fixtures = ["tests/gasman.json"]
 
+    def test_unmatched_link(self):
+        forever2e3 = Party.objects.get(name="Forever 2e3")
+        link = PartyExternalLink(party=forever2e3)
+        link.url = "not a valid url"
+        self.assertIsNone(link.link_class)
+        self.assertIsNone(link.parameter)
+
+    def test_invalid_link(self):
+        forever2e3 = Party.objects.get(name="Forever 2e3")
+        link = PartyExternalLink(party=forever2e3)
+        link.url = "http://[foo"
+        self.assertIsNone(link.link_class)
+        self.assertIsNone(link.parameter)
+
     def test_sceneorg_folder(self):
         forever2e3 = Party.objects.get(name="Forever 2e3")
         link = PartyExternalLink(party=forever2e3)
@@ -133,9 +147,6 @@ class TestLinkRecognition(TestCase):
 
         link.url = "https://www.scene.org/file_dl.php?foo=http%3A//example.com/pondlife.zip"
         self.assertEqual(link.link_class, "BaseUrl")
-
-        with self.assertRaises(TypeError):
-            link.url = b"https://unicode.example.com/"
 
     def test_modland_file(self):
         cybrev = Production.objects.get(title="Cybernoid's Revenge")

@@ -655,7 +655,7 @@ class ExternalLink(models.Model):
             if self.link:
                 self.link_class = self.link.__class__.__name__
                 self.parameter = self.link.param
-            else:  # pragma: no cover
+            else:
                 self.link_class = None
                 self.parameter = None
         else:

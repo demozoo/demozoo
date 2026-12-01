@@ -1095,6 +1095,21 @@ class TestEditExternalLinks(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "URL must be pure ASCII - try copying it from your browser location bar")
 
+    def test_post_unrecognised(self):
+        response = self.client.post(
+            "/productions/%d/edit_external_links/" % self.pondlife.id,
+            {
+                "links-TOTAL_FORMS": 1,
+                "links-INITIAL_FORMS": 0,
+                "links-MIN_NUM_FORMS": 0,
+                "links-MAX_NUM_FORMS": 1000,
+                "links-0-url": "not a valid url",
+                "links-0-production": self.pondlife.id,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "URL is not a recognised format")
+
 
 class TestEditDownloadLinks(TestCase):
     fixtures = ["tests/gasman.json"]
